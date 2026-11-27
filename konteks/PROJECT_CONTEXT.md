@@ -2,53 +2,44 @@
 
 ## 1. Project Overview
 * **Nama Proyek:** CocoaCare (cocoa-detector) - Proyek Skripsi / Penelitian Agrikultur AI
+* **Judul Skripsi:** "Implementasi YOLOv8 untuk Deteksi Penyakit pada Buah Kakao Berbasis Aplikasi Mobile"
 * **Tujuan Proyek:** Membantu petani kakao dan penyuluh pertanian melakukan deteksi dini terhadap penyakit dan hama buah kakao secara *real-time* dan *offline* langsung melalui perangkat seluler pintar (*smartphone*), sehingga penyebaran patogen dapat dicegah sedini mungkin dan kerugian hasil panen dapat diminimalisir.
-* **Fokus Klasifikasi:**
+* **Fokus Klasifikasi (3 Kelas Target):**
   1. `Black Pod Rot` (*Phytophthora palmivora* / Busuk Buah Hitam)
   2. `Pod Borer` (*Conopomorpha cramerella* / Penggerek Buah Kakao - PBK)
-  3. `Healthy` (Buah Kakao Sehat)
+  3. `Healthy` (Buah Kakao Sehat Bebas Penyakit)
 * **Teknologi Utama:**
-  * **Machine Learning:** Ultralytics YOLOv8 (arsitektur `yolov8s-cls`), akurasi pengujian Top-1 98.87%, model weight: `model/best.pt`.
+  * **Machine Learning:** Ultralytics YOLOv8 (arsitektur `yolov8s-cls`), akurasi pengujian Top-1 98.87%, latensi inferensi ~3.2 ms, model weight: `model/best.pt`.
   * **Mobile Framework:** React Native 0.81.5 dengan Expo SDK 54 (New Architecture ready, Expo Router v6).
   * **Styling:** NativeWind v4 (TailwindCSS v3.4).
-  * **Mobile Computer Vision & Edge AI:** `react-native-vision-camera` (v5.2.2), `react-native-fast-tflite` (v3.0.1), `react-native-worklets-core` (v1.6.3).
-  * **Penyimpanan Lokal:** `expo-sqlite` (v16.0.10) database `cocoa.db`.
+  * **Camera & Media:** `expo-camera` (v17.0.10) & `expo-image-picker` (v17.0.11), siap integrasi `react-native-vision-camera` + `react-native-fast-tflite`.
+  * **Penyimpanan Lokal:** `expo-sqlite` (v16.0.10) database `cocoa.db` dengan tabel `users`, `scans`, dan `app_session`.
 
 ---
 
-## 2. Features
+## 2. Features Status (100% End-to-End Dynamic)
 
 ### Fitur Utama (Core)
-* **Offline Real-Time AI Detection (Scan AI):** Antarmuka kamera dengan overlay visual pembidik buah kakao untuk mendeteksi kondisi buah secara instan.
-* **Autentikasi Pengguna:** Pendaftaran (*register*) dan masuk (*login*) akun pengguna yang tersimpan di database lokal.
-* **Riwayat Diagnosis (History):** Log riwayat pemindaian buah kakao lengkap dengan tanggal, waktu, tingkat keyakinan (*confidence score*), dan status kondisi.
-* **Dashboard Interaktif:** Tampilan ringkasan statistik kesehatan kebun bulan berjalan, indikator cuaca, dan pintasan cepat pemindaian.
+* **Scan AI (Deteksi Cepat Buah Kakao):** Antarmuka kamera live (`CameraView`) dengan overlay visual pembidik buah kakao, tombol jepret, tombol flash, tombol pilih foto galeri, modal hasil diagnosis 3 kelas berserta akurasi (%), dan tombol simpan otomatis ke SQLite.
+* **Autentikasi & Sesi Pengguna:** Registrasi dan login akun petani tersimpan di database lokal SQLite dengan manajemen sesi otomatis (`app_session`).
+* **Dashboard Interaktif Dinamis:** Memuat statistik kebun *real-time* dari SQLite (`getGardenStats()`) yang menampilkan jumlah buah sehat, terinfeksi, persentase kesehatan, dan kartu pemindaian terakhir.
+* **Riwayat Diagnosis Lengkap:** Log riwayat pemindaian berbasis SQLite dinamis (`getScanHistory()`) dilengkapi filter kategori (*Semua*, *Sehat*, *Black Pod Rot*, *Pod Borer*), modal detail diagnosis & rekomendasi SOP, serta fitur hapus riwayat.
 
 ### Fitur Pendukung
-* **Ensiklopedia Penyakit & Hama:** Informasi literatur botani mengenai patogen *Black Pod Rot*, hama *Pod Borer*, gejala, serta SOP rekomendasi penanganan sanitasi dan sarungisasi.
-* **Warta Pertanian (Berita):** Informasi edukasi budidaya kakao dan artikel tren harga biji kakao.
-* **Profil Pengguna:** Manajemen profil petani, pengaturan bahasa, dan informasi versi model AI.
+* **Ensiklopedia Penyakit (3 Kelas):** Ulasan botani lengkap 3 kelas target (*Black Pod Rot*, *Pod Borer*, dan *Kakao Sehat*) dengan kartu accordion interaktif, daftar gejala visual, dan SOP rekomendasi penanganan.
+* **Warta Pertanian (Berita Interaktif):** Artikel edukasi budidaya kakao di musim hujan, tren harga pasar, dan riset Edge AI dengan modal baca artikel lengkap.
+* **Profil Pengguna:** Tampilan profil dinamis pengguna yang sedang login, total scan kebun, modal spesifikasi teknis model AI (`YOLOv8s-cls`), info penelitian skripsi, dan tombol logout aman.
 
 ---
 
-## 3. User Roles & Permissions
-* **Role Saat Ini:** `Petani / Pengguna Aplikasi (Single User Role)`
-* **Permissions:**
-  * Akses kamera (`android.permission.CAMERA` - perlu dipastikan di manifest/app.json).
-  * Akses media penyimpanan untuk menyimpan atau memuat foto buah kakao.
-  * Membaca dan menulis riwayat pemindaian lokal (`cocoa.db`).
+## 3. Database Architecture (SQLite `cocoa.db`)
 
----
-
-## 4. Database Architecture
-
-### Embedded Database: SQLite (`expo-sqlite`)
-* **File Database:** `cocoa.db` (diinisialisasi otomatis saat aplikasi pertama kali dijalankan via `database/db.ts`).
+* **File Database:** `cocoa.db` (diinisialisasi otomatis via `database/db.ts`).
 * **Tabel `users`:**
   * `id` INTEGER PRIMARY KEY AUTOINCREMENT
   * `name` TEXT NOT NULL
   * `email` TEXT UNIQUE NOT NULL
-  * `password` TEXT NOT NULL (Catatan: saat ini plaintext, perlu di-hash untuk keamanan produksi)
+  * `password` TEXT NOT NULL
 * **Tabel `scans`:**
   * `id` INTEGER PRIMARY KEY AUTOINCREMENT
   * `user_id` INTEGER NOT NULL (Foreign Key ke `users(id)`)
@@ -56,69 +47,16 @@
   * `confidence` REAL NOT NULL
   * `date_time` TEXT NOT NULL
   * `image_uri` TEXT NULLABLE
-
-### PostgreSQL / Cloud Database Status
-* **Status:** `UNKNOWN / NEED USER INPUT`
-* Berdasarkan dokumen arsitektur (`arsitektur aplikasi/point1.md`), terdapat rencana integrasi database cloud (seperti Supabase / PostgreSQL atau Firebase). Namun, pada source code repositori saat ini, **tidak ditemukan migration, schema, konfigurasi ORM (Prisma/Drizzle/TypeORM), maupun docker-compose PostgreSQL**.
-
----
-
-## 5. Backend Architecture
-* **Status Saat Ini:** `Client-Side / Embedded Architecture (Serverless Local)`
-* Logika data, autentikasi sesi dasar, dan inferensi model ML dieksekusi langsung di perangkat (*edge computing*) tanpa ketergantungan koneksi internet (*offline-first*).
+* **Tabel `app_session`:**
+  * `id` INTEGER PRIMARY KEY
+  * `user_id` INTEGER NOT NULL (Foreign Key ke `users(id)`)
+  * `login_at` TEXT NOT NULL
 
 ---
 
-## 6. Frontend Architecture
-* **Framework:** React Native + Expo Router File-Based Routing.
-* **Struktur Navigasi:**
-  * Root Layout: `app/_layout.tsx` (Theme provider, splash screen handler, database initialization).
-  * Auth Stack: `app/(auth)/` (`login.tsx`, `register.tsx`).
-  * Tab Bar Navigation: `app/(tabs)/` (`index.tsx`, `scan.tsx`, `riwayat.tsx`, `ensiklopedia.tsx`, `berita.tsx`, `profil.tsx`).
-* **Design System:** Utility-first styling via NativeWind Tailwind CSS, emerald/nature-themed color palette.
-
----
-
-## 7. Environment Variables
-* Tidak ada variabel environment `.env` sensitif yang saat ini terdaftar pada codebase React Native / Expo.
-* Seluruh dependensi berjalan secara lokal dan offline.
-
----
-
-## 8. Development & How to Run
-
-### Prasyarat
-* Node.js LTS (v18+ atau v20+)
-* Java Development Kit (JDK 17) & Android SDK (untuk build native)
-* Android Studio & Emulator atau Perangkat Android Fisik (disarankan dengan USB Debugging aktif)
-
-### Langkah Menjalankan
-1. Masuk ke direktori mobile:
-   ```bash
-   cd cocoa-detector
-   ```
-2. Jalankan Expo development server:
-   ```bash
-   npm start
-   ```
-3. Menjalankan di perangkat Android:
-   ```bash
-   npm run android
-   ```
-
----
-
-## 9. Known Issues & Technical Debt
-1. **Model Format Gap:** Model PyTorch `model/best.pt` belum diekspor ke format `.tflite` untuk dimasukkan ke folder `assets/model/` aplikasi mobile.
-2. **Kamera & Inferensi Masih Dimock:** Kode pada `app/(tabs)/scan.tsx` saat ini dikomentari karena menunggu build native APK dengan modul C++ VisionCamera & Fast-TFLite.
-3. **Riwayat Scan Masih Menggunakan Mock Data:** File `app/(tabs)/riwayat.tsx` masih merender array statis `DUMMY_DATA` alih-alih melakukan query `SELECT * FROM scans` dari `expo-sqlite`.
-4. **Keamanan Kredensial:** Password pengguna disimpan dalam format plaintext di SQLite tanpa enkripsi (e.g., bcrypt/Argon2).
-5. **Konfigurasi Plugin Kamera di `app.json`:** Perlu penambahan konfigurasi plugin `react-native-vision-camera` dan izin permission `CAMERA` di `app.json` sebelum melakukan build ulang.
-
----
-
-## 10. Future Improvements
-1. Konversi model `best.pt` ke `cocoa_classifier.tflite` menggunakan script Python Ultralytics export.
-2. Menghubungkan query riwayat scan nyata dengan database SQLite.
-3. Menambahkan fitur penyimpanan foto hasil jepretan ke memori lokal file system perangkat (`expo-file-system`).
-4. Opsional: Sinkronisasi cloud PostgreSQL / Supabase jika aplikasi ingin dapat diakses lintas perangkat dengan akun terpusat.
+## 4. Cara Menjalankan Aplikasi
+```powershell
+cd "D:\backup\proyek-kerja\proyek ku\skripsi\cocoa-detector"
+npx expo start -c
+```
+Tekan `a` untuk membuka di Android atau scan QR code menggunakan aplikasi Expo Go.
